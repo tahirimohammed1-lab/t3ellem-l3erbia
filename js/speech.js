@@ -74,6 +74,11 @@
       if (!synth) return false;
       return voicesLoaded ? !!voice : null;
     },
-    onReady: function (fn) { listeners.push(fn); }
+    onReady: function (fn) { listeners.push(fn); },
+    /* Liste des voix vues par le navigateur, pour aider le parent à régler le son. */
+    voices: function () {
+      return synth ? synth.getVoices().map(function (v) { return v.name + ' (' + v.lang + ')'; }) : [];
+    },
+    test: function () { speak('مَرْحَبًا، أَنَا أَتَعَلَّمُ الْعَرَبِيَّة'); }
   };
 })();

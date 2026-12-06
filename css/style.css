@@ -153,7 +153,10 @@ h2 { font-size: clamp(26px, 5vw, 36px); text-align: center; margin: 12px 0 24px;
   display: flex; flex-direction: column; gap: 4px; text-align: center;
 }
 .notice[hidden] { display: none; }
-.notice span { font-family: system-ui, sans-serif; font-size: 15px; color: var(--muted); }
+.notice span, .notice details { font-family: system-ui, sans-serif; font-size: 15px; color: var(--muted); }
+.notice summary { cursor: pointer; margin-top: 6px; }
+.notice .voices { font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+.notice .btn { font-size: 16px; padding: 8px 18px; }
 
 /* --- Liste des lettres --- */
 .letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }

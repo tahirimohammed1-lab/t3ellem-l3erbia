@@ -66,12 +66,22 @@
 
   /* Avertit le parent quand l'appareil n'a pas de voix arabe. */
   function voiceNotice() {
+    var list = h('p', { class: 'voices', dir: 'ltr' });
     var box = h('div', { class: 'notice', hidden: true }, [
       h('strong', null, '🔇 لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ فِي هٰذَا الْجِهَاز'),
       h('span', { lang: 'fr', dir: 'ltr' },
-        'Pour entendre la prononciation, ajoutez une voix arabe dans les réglages de l’appareil (synthèse vocale), ou ouvrez l’appli dans Chrome, Edge ou Safari.')
+        'Pour entendre la prononciation, il faut une voix arabe de synthèse vocale. Le plus simple : ouvrir l’appli dans Microsoft Edge, qui en a déjà. Sous Windows, on peut aussi l’ajouter dans Paramètres › Heure et langue › Voix (synthèse vocale), puis redémarrer le navigateur.'),
+      h('details', { lang: 'fr', dir: 'ltr' }, [
+        h('summary', null, 'Voix vues par ce navigateur'),
+        list,
+        h('button', { class: 'btn secondary', type: 'button', onclick: Speech.test }, '🔊 Tester quand même')
+      ])
     ]);
-    function update() { box.hidden = Speech.hasArabicVoice() !== false; }
+    function update() {
+      box.hidden = Speech.hasArabicVoice() !== false;
+      var v = Speech.voices();
+      list.textContent = (v.length ? v.join(' · ') : 'Aucune voix.') + ' — ' + navigator.userAgent;
+    }
     update();
     Speech.onReady(update);
     return box;

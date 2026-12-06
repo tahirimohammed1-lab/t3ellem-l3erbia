@@ -91,6 +91,25 @@
         return p.progress[levelId];
       },
 
+      /* Lettres déjà ouvertes par l'enfant dans la liste des lettres. */
+      markLearned: function (letterId) {
+        var p = find(state.currentId);
+        if (!p) return;
+        p.learned = p.learned || [];
+        if (p.learned.indexOf(letterId) === -1) {
+          p.learned.push(letterId);
+          save();
+        }
+      },
+
+      isLearned: function (profile, letterId) {
+        return !!(profile && profile.learned && profile.learned.indexOf(letterId) !== -1);
+      },
+
+      learnedCount: function (profile) {
+        return profile && profile.learned ? profile.learned.length : 0;
+      },
+
       starsFor: function (profile, levelId) {
         var entry = profile && profile.progress[levelId];
         return entry ? entry.stars : 0;

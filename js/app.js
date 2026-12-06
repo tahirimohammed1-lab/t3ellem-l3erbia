@@ -1,9 +1,12 @@
-/* Interface de l'appli : profils, niveaux et un petit jeu d'exemple (lettres). */
+/* Interface de l'appli : profils, niveaux et apprentissage des lettres. Les mini-jeux sont dans games.js. */
 (function () {
   'use strict';
 
   var Data = window.T3allamData;
-  var store = window.T3allamStore.createStore(window.localStorage);
+  var Speech = window.T3allamSpeech;
+  var store = window.T3allamStore.createStore((function () {
+    try { var s = window.localStorage; s.getItem('t'); return s; } catch (e) { return null; }
+  })());
   var app = document.getElementById('app');
   var who = document.getElementById('who');
 
@@ -26,7 +29,7 @@
   }
 
   function show(nodes) {
-    app.replaceChildren.apply(app, [].concat(nodes));
+    app.replaceChildren.apply(app, [].concat(nodes).filter(Boolean));
     updateWho();
     window.scrollTo(0, 0);
   }
@@ -34,27 +37,44 @@
   function updateWho() {
     var p = store.current();
     who.hidden = !p;
-    if (p) {
-      who.replaceChildren(h('span', { class: 'avatar' }, p.avatar), h('span', null, p.name));
-    }
+    if (p) who.replaceChildren(h('span', { class: 'avatar' }, p.avatar), h('span', null, p.name));
   }
 
   function starsText(n) {
     return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
   }
 
-  /* Prononciation avec la synthèse vocale du navigateur, si une voix arabe existe. */
-  function say(text) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ar-SA';
-      u.rate = 0.8;
-      var voice = window.speechSynthesis.getVoices().filter(function (v) { return /^ar/i.test(v.lang); })[0];
-      if (voice) u.voice = voice;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* pas de son, on continue */ }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function sayName(l) { Speech.say(l.name, l.id); }
+  function sayWord(l) { Speech.say(l.word, 'word-' + l.id); }
+
+  function speakButton(onclick, label) {
+    return h('button', { class: 'speak', 'aria-label': label || 'اِسْتَمِعْ', onclick: onclick }, '🔊');
+  }
+
+  function backButton(onclick, label) {
+    return h('div', { class: 'row' }, [h('button', { class: 'btn secondary', onclick: onclick }, label || 'رُجُوع')]);
+  }
+
+  /* Avertit le parent quand l'appareil n'a pas de voix arabe. */
+  function voiceNotice() {
+    var box = h('div', { class: 'notice', hidden: true }, [
+      h('strong', null, '🔇 لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ فِي هٰذَا الْجِهَاز'),
+      h('span', { lang: 'fr', dir: 'ltr' },
+        'Pour entendre la prononciation, ajoutez une voix arabe dans les réglages de l’appareil (synthèse vocale), ou ouvrez l’appli dans Chrome, Edge ou Safari.')
+    ]);
+    function update() { box.hidden = Speech.hasArabicVoice() !== false; }
+    update();
+    Speech.onReady(update);
+    return box;
   }
 
   function confirmBox(message, okLabel, onOk) {
@@ -70,16 +90,30 @@
     document.body.appendChild(overlay);
   }
 
-  /* ---------- Écran 1 : choisir un profil ---------- */
+  /* Écran de fin commun aux jeux. */
+  function resultScreen(recordId, stars, replay, back) {
+    store.recordLevel(recordId, stars);
+    Speech.say(stars === 3 ? 'مُمْتَاز' : 'أَحْسَنْت');
+    show(h('div', { class: 'game result' }, [
+      h('div', { class: 'big' }, stars === 3 ? '🏆' : '🎉'),
+      h('h2', null, stars === 3 ? 'مُمْتَاز!' : 'أَحْسَنْتَ!'),
+      h('div', { class: 'stars', 'aria-label': stars + ' / 3' }, starsText(stars)),
+      h('div', { class: 'row' }, [
+        h('button', { class: 'btn', onclick: replay }, 'مَرَّةً أُخْرَى'),
+        h('button', { class: 'btn secondary', onclick: back || levelsScreen }, 'رُجُوع')
+      ])
+    ]));
+  }
+
+  /* ---------- Profils ---------- */
   function profilesScreen() {
     var profiles = store.profiles();
     if (!profiles.length) return newProfileScreen(true);
 
     var cards = profiles.map(function (p) {
-      return h('div', { class: 'card', style: 'padding:0' }, [
+      return h('div', { class: 'card profile' }, [
         h('button', {
-          class: 'card', style: 'box-shadow:none;width:100%',
-          'aria-label': p.name,
+          class: 'pick', 'aria-label': p.name,
           onclick: function () { store.selectProfile(p.id); levelsScreen(); }
         }, [
           h('span', { class: 'avatar' }, p.avatar),
@@ -106,7 +140,6 @@
     show([h('h2', null, 'مَنْ يَلْعَبُ الْيَوْم؟'), h('div', { class: 'grid' }, cards)]);
   }
 
-  /* ---------- Écran 2 : créer un profil ---------- */
   function newProfileScreen(first) {
     var chosen = Data.AVATARS[Math.floor(Math.random() * Data.AVATARS.length)];
     var input = h('input', {
@@ -149,134 +182,141 @@
       h('h2', null, first ? 'أَهْلًا وَسَهْلًا! 👋' : 'طِفْلٌ جَدِيد'),
       first ? h('p', { class: 'hint' }, 'لِنَصْنَعْ مَلَفَّكَ الشَّخْصِيّ') : null,
       form
-    ].filter(Boolean));
+    ]);
     input.focus();
   }
 
-  /* ---------- Écran 3 : choisir un niveau ---------- */
+  /* ---------- Niveaux et jeux ---------- */
   function isUnlocked(profile, index) {
     if (index === 0) return true;
     return store.starsFor(profile, Data.LEVELS[index - 1].id) > 0;
+  }
+
+  function tile(item, open, badge, onclick, p) {
+    var stars = store.starsFor(p, item.id);
+    return h('button', {
+      class: 'card level' + (open ? '' : ' locked'),
+      style: 'background:' + item.color,
+      'aria-disabled': String(!open),
+      onclick: onclick
+    }, [
+      badge ? h('span', { class: 'badge' }, badge) : null,
+      h('span', { class: 'icon' }, item.icon),
+      h('span', { class: 'title' }, item.title),
+      h('span', { class: 'subtitle' }, item.subtitle),
+      h('span', { class: 'stars', 'aria-label': stars + ' / 3' }, starsText(stars))
+    ]);
   }
 
   function levelsScreen() {
     var p = store.current();
     if (!p) return profilesScreen();
 
-    var cards = Data.LEVELS.map(function (lvl, i) {
+    var levels = Data.LEVELS.map(function (lvl, i) {
       var open = isUnlocked(p, i) && lvl.ready;
       var badge = !lvl.ready ? 'قَرِيبًا' : (!isUnlocked(p, i) ? '🔒' : null);
-      return h('button', {
-        class: 'card level' + (open ? '' : ' locked'),
-        style: 'background:' + lvl.color,
-        'aria-disabled': String(!open),
-        onclick: function () {
-          if (open && lvl.id === 'letters') lettersGame();
-          else say(lvl.title);
-        }
-      }, [
-        badge ? h('span', { class: 'badge' }, badge) : null,
-        h('span', { class: 'icon' }, lvl.icon),
-        h('span', { class: 'title' }, lvl.title),
-        h('span', { class: 'subtitle' }, lvl.subtitle),
-        h('span', { class: 'stars', 'aria-label': store.starsFor(p, lvl.id) + ' / 3' }, starsText(store.starsFor(p, lvl.id)))
-      ]);
+      return tile(lvl, open, badge, function () {
+        if (open && lvl.id === 'letters') lettersHome();
+        else Speech.say(lvl.title);
+      }, p);
+    });
+
+    var games = Data.GAMES.map(function (g) {
+      return tile(g, true, null, function () { window.T3allamGames.start(g.id); }, p);
     });
 
     show([
       h('h2', null, 'مَرْحَبًا ' + p.name + ' ' + p.avatar),
-      h('p', { class: 'hint' }, 'اِخْتَرْ مُسْتَوًى'),
-      h('div', { class: 'grid' }, cards)
+      voiceNotice(),
+      h('h3', { class: 'section' }, 'الْمُسْتَوَيَات'),
+      h('div', { class: 'grid' }, levels),
+      h('h3', { class: 'section' }, 'الْأَلْعَاب 🎮'),
+      h('div', { class: 'grid' }, games)
     ]);
   }
 
-  /* ---------- Exemple de jeu : trouver la lettre ---------- */
-  function shuffle(a) {
-    a = a.slice();
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-    return a;
+  /* ---------- Niveau des lettres ---------- */
+  function lettersHome() {
+    var p = store.current();
+    show([
+      h('h2', null, 'الحُرُوف 🔤'),
+      h('div', { class: 'grid two' }, [
+        h('button', { class: 'card level', style: 'background:#ff8a5c', onclick: lettersList }, [
+          h('span', { class: 'icon' }, '📚'),
+          h('span', { class: 'title' }, 'تَعَلَّمِ الْحُرُوف'),
+          h('span', { class: 'subtitle' }, store.learnedCount(p) + ' / ' + Data.LETTERS.length)
+        ]),
+        h('button', {
+          class: 'card level', style: 'background:#7c6cf2',
+          onclick: function () { window.T3allamGames.start('letters'); }
+        }, [
+          h('span', { class: 'icon' }, '✏️'),
+          h('span', { class: 'title' }, 'اِخْتَبِرْ نَفْسَك'),
+          h('span', { class: 'stars' }, starsText(store.starsFor(p, 'letters')))
+        ])
+      ]),
+      backButton(levelsScreen)
+    ]);
   }
 
-  function lettersGame() {
-    var rounds = shuffle(Data.LETTERS_SAMPLE);
-    var round = 0;
-    var mistakes = 0;
+  function lettersList() {
+    var p = store.current();
+    var tiles = Data.LETTERS.map(function (l, i) {
+      var learned = store.isLearned(p, l.id);
+      return h('button', {
+        class: 'letter-tile' + (learned ? ' learned' : ''),
+        'aria-label': l.name,
+        onclick: function () { letterCard(i); }
+      }, [l.letter, learned ? h('span', { class: 'check' }, '✓') : null]);
+    });
+    show([
+      h('h2', null, 'اِخْتَرْ حَرْفًا'),
+      h('p', { class: 'hint' }, store.learnedCount(p) + ' / ' + Data.LETTERS.length + ' ⭐'),
+      h('div', { class: 'letters' }, tiles),
+      backButton(lettersHome)
+    ]);
+  }
 
-    function next() {
-      if (round >= rounds.length) return finish();
-      var target = rounds[round];
-      var others = shuffle(Data.LETTERS_SAMPLE.filter(function (l) { return l !== target; })).slice(0, 2);
-      var options = shuffle([target].concat(others));
-      var locked = false;
-      var reveal = h('div', { class: 'reveal' });
+  function letterCard(i) {
+    var l = Data.LETTERS[i];
+    store.markLearned(l.id);
+    var forms = Data.letterForms(l).map(function (f) {
+      return h('div', { class: 'form' }, [h('span', { class: 'glyph' }, f.form), h('span', { class: 'label' }, f.label)]);
+    });
+    var prev = i > 0 ? Data.LETTERS[i - 1] : null;
+    var next = i < Data.LETTERS.length - 1 ? Data.LETTERS[i + 1] : null;
 
-      var dots = rounds.map(function (_, i) {
-        return h('span', { class: i < round ? 'done' : (i === round ? 'now' : '') });
-      });
-
-      var buttons = options.map(function (opt) {
-        return h('button', {
-          class: 'choice', 'aria-label': opt.name,
-          onclick: function (e) {
-            if (locked) return;
-            var btn = e.currentTarget;
-            if (opt === target) {
-              locked = true;
-              btn.classList.add('right');
-              reveal.replaceChildren(
-                h('span', { class: 'emoji' }, target.emoji), ' ',
-                target.letter + ' … ' + target.word + ' 👏'
-              );
-              say(target.word);
-              round++;
-              setTimeout(next, 1600);
-            } else {
-              mistakes++;
-              btn.classList.remove('wrong');
-              void btn.offsetWidth;
-              btn.classList.add('wrong');
-              say(opt.name);
-            }
-          }
-        }, opt.letter);
-      });
-
-      show(h('div', { class: 'game' }, [
-        h('div', { class: 'progress' }, dots),
-        h('div', { class: 'question' }, [
-          h('span', null, 'أَيْنَ حَرْفُ ' + target.def + '؟'),
-          h('button', { class: 'speak', 'aria-label': 'اِسْتَمِعْ', onclick: function () { say(target.name); } }, '🔊')
-        ]),
-        h('div', { class: 'choices' }, buttons),
-        reveal,
-        h('div', { class: 'row' }, [h('button', { class: 'btn secondary', onclick: levelsScreen }, 'خُرُوج')])
-      ]));
-      say(target.name);
-    }
-
-    function finish() {
-      var stars = mistakes === 0 ? 3 : (mistakes <= 2 ? 2 : 1);
-      store.recordLevel('letters', stars);
-      say('أَحْسَنْت');
-      show(h('div', { class: 'game result' }, [
-        h('div', { class: 'big' }, '🎉'),
-        h('h2', null, 'أَحْسَنْتَ!'),
-        h('div', { class: 'stars', 'aria-label': stars + ' / 3' }, starsText(stars)),
-        h('div', { class: 'row' }, [
-          h('button', { class: 'btn', onclick: lettersGame }, 'مَرَّةً أُخْرَى'),
-          h('button', { class: 'btn secondary', onclick: levelsScreen }, 'الْمُسْتَوَيَات')
-        ])
-      ]));
-    }
-
-    next();
+    show(h('div', { class: 'learn' }, [
+      h('div', { class: 'learn-main' }, [
+        h('button', { class: 'big-letter', 'aria-label': l.name, onclick: function () { sayName(l); } }, l.letter),
+        h('div', { class: 'question' }, [h('span', null, 'حَرْفُ ' + l.def), speakButton(function () { sayName(l); })])
+      ]),
+      h('div', { class: 'forms' }, forms),
+      h('button', { class: 'example', onclick: function () { sayWord(l); } }, [
+        h('span', { class: 'emoji' }, l.emoji),
+        h('span', { class: 'word' }, l.word),
+        h('span', { class: 'speak small' }, '🔊')
+      ]),
+      h('div', { class: 'row nav' }, [
+        prev ? h('button', { class: 'btn secondary', onclick: function () { letterCard(i - 1); } }, '→ ' + prev.letter) : null,
+        h('button', { class: 'btn secondary', onclick: lettersList }, 'كُلُّ الْحُرُوف'),
+        next ? h('button', { class: 'btn', onclick: function () { letterCard(i + 1); } }, next.letter + ' ←') : null
+      ])
+    ]));
+    sayName(l);
   }
 
   who.addEventListener('click', function () { store.logout(); profilesScreen(); });
 
-  if (store.current()) levelsScreen();
-  else profilesScreen();
+  window.T3allam = {
+    Data: Data, store: store, h: h, show: show, shuffle: shuffle, starsText: starsText,
+    say: Speech.say, sayName: sayName, sayWord: sayWord, speakButton: speakButton,
+    backButton: backButton, resultScreen: resultScreen,
+    levelsScreen: levelsScreen, lettersHome: lettersHome
+  };
+
+  window.addEventListener('DOMContentLoaded', function () {
+    if (store.current()) levelsScreen();
+    else profilesScreen();
+  });
 })();

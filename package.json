@@ -1,0 +1,9 @@
+{
+  "name": "t3ellem-l3erbia",
+  "private": true,
+  "description": "تعلم العربية و لعب : appli web pour apprendre l'arabe aux enfants",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.js"
+  }
+}

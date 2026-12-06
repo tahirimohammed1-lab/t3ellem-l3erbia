@@ -1,0 +1,156 @@
+:root {
+  --bg: #fff7e0;
+  --ink: #3a2e5a;
+  --muted: #8a7fa6;
+  --card: #ffffff;
+  --sun: #ffd86b;
+  --accent: #ff8a5c;
+  --ok: #2bb673;
+  --bad: #ef5b5b;
+  --radius: 24px;
+  --shadow: 0 6px 0 rgba(58, 46, 90, .12);
+  font-family: 'Baloo Bhaijaan 2', 'Noto Naskh Arabic', 'Geeza Pro', 'Arial', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg) radial-gradient(circle at 15% 10%, #ffe9a8 0, transparent 40%),
+              radial-gradient(circle at 90% 90%, #ffd6c4 0, transparent 40%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-size: 20px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+button:focus-visible, input:focus-visible { outline: 4px solid #7c6cf2; outline-offset: 3px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 14px 20px;
+}
+.brand { margin: 0; font-size: clamp(24px, 5vw, 34px); font-weight: 800; color: var(--accent); }
+.who {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card); border-radius: 999px; padding: 6px 16px 6px 8px;
+  box-shadow: var(--shadow); font-weight: 700;
+}
+.who .avatar { font-size: 30px; }
+.who[hidden] { display: none; }
+
+main { max-width: 900px; margin: 0 auto; padding: 8px 20px 40px; }
+
+h2 { font-size: clamp(26px, 5vw, 36px); text-align: center; margin: 12px 0 24px; }
+.hint { text-align: center; color: var(--muted); margin-top: -12px; }
+
+/* --- Grilles de cartes --- */
+.grid {
+  display: grid; gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+.card {
+  position: relative;
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 20px 14px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transition: transform .12s ease;
+}
+.card:hover { transform: translateY(-3px); }
+.card:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(58, 46, 90, .12); }
+.card .avatar { font-size: 64px; line-height: 1.1; }
+.card .name { font-size: 24px; font-weight: 800; }
+.card .meta { color: var(--muted); font-size: 17px; }
+.card.add { border: 4px dashed #e6d9ff; box-shadow: none; background: transparent; color: #7c6cf2; }
+.card.add .avatar { font-size: 56px; }
+
+.card .remove {
+  position: absolute; top: 8px; left: 8px;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: #f4f0ff; color: var(--muted); font-size: 18px;
+}
+
+/* --- Niveaux --- */
+.level { color: #fff; padding: 24px 14px; min-height: 190px; justify-content: center; }
+.level .icon { font-size: 56px; }
+.level .title { font-size: 26px; font-weight: 800; }
+.level .subtitle { opacity: .9; font-size: 18px; }
+.level .stars { font-size: 22px; letter-spacing: 2px; }
+.level.locked { filter: grayscale(.85); opacity: .65; }
+.level .badge {
+  position: absolute; top: 10px; left: 10px;
+  background: rgba(255,255,255,.9); color: var(--ink);
+  border-radius: 999px; padding: 0 10px; font-size: 15px; font-weight: 700;
+}
+
+/* --- Formulaire de profil --- */
+.panel {
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 24px; max-width: 560px; margin: 0 auto;
+}
+.panel label { display: block; font-weight: 700; margin: 6px 0 10px; }
+.panel input[type=text] {
+  width: 100%; font: inherit; font-size: 26px; padding: 12px 16px;
+  border: 3px solid #e6d9ff; border-radius: 16px; background: #fbf9ff; color: var(--ink);
+}
+.avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 20px; }
+.avatars button {
+  font-size: 38px; padding: 8px 0; border-radius: 16px; background: #f4f0ff;
+  border: 3px solid transparent;
+}
+.avatars button[aria-pressed=true] { border-color: #7c6cf2; background: #ece6ff; }
+.error { color: var(--bad); min-height: 1.4em; margin: 6px 0 0; }
+
+.row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.btn {
+  background: var(--accent); color: #fff; font-weight: 800; font-size: 22px;
+  padding: 12px 28px; border-radius: 999px; box-shadow: var(--shadow);
+}
+.btn.secondary { background: #ece6ff; color: var(--ink); }
+.btn.danger { background: var(--bad); }
+
+/* --- Jeu des lettres --- */
+.game { text-align: center; }
+.progress { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; }
+.progress span { width: 16px; height: 16px; border-radius: 50%; background: #e6d9ff; }
+.progress span.done { background: var(--ok); }
+.progress span.now { background: var(--accent); }
+.question { font-size: 30px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.speak { background: var(--sun); border-radius: 50%; width: 56px; height: 56px; font-size: 28px; box-shadow: var(--shadow); }
+.choices { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin: 28px 0; }
+.choice {
+  width: 130px; height: 130px; border-radius: 28px; background: var(--card); box-shadow: var(--shadow);
+  font-size: 76px; font-weight: 800; line-height: 1;
+}
+.choice.right { background: var(--ok); color: #fff; }
+.choice.wrong { background: var(--bad); color: #fff; animation: shake .35s; }
+.reveal { font-size: 30px; min-height: 60px; }
+.reveal .emoji { font-size: 52px; vertical-align: middle; }
+.result .big { font-size: 80px; }
+.result .stars { font-size: 56px; letter-spacing: 6px; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+/* --- Fenêtre de confirmation --- */
+.overlay {
+  position: fixed; inset: 0; background: rgba(58, 46, 90, .45);
+  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+}
+.overlay .panel { text-align: center; }
+
+@media (max-width: 480px) {
+  body { font-size: 18px; }
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .avatars { grid-template-columns: repeat(4, 1fr); }
+  .choice { width: 96px; height: 96px; font-size: 58px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

@@ -209,10 +209,11 @@
       class: 'card level' + (open ? '' : ' locked'),
       style: 'background:' + item.color,
       'aria-disabled': String(!open),
+      'data-level': item.id,
       onclick: onclick
     }, [
-      badge ? h('span', { class: 'badge' }, badge) : null,
-      h('span', { class: 'icon' }, item.icon),
+      badge && badge !== '🔒' ? h('span', { class: 'badge' }, badge) : null,
+      h('span', { class: 'icon' }, badge === '🔒' ? '🔒' : item.icon),
       h('span', { class: 'title' }, item.title),
       h('span', { class: 'subtitle' }, item.subtitle),
       h('span', { class: 'stars', 'aria-label': stars + ' / 3' }, starsText(stars))
@@ -224,18 +225,22 @@
     else if (window.T3allamTopics && window.T3allamTopics.has(id)) window.T3allamTopics.home(id);
   }
 
-  /* Niveau verrouillé : on explique qu'il faut une étoile au test du niveau précédent. */
+  /* Niveau verrouillé : on explique qu'il faut une étoile au test du niveau précédent,
+     puis on fait clignoter ce niveau. On n'ouvre aucun autre niveau à la place. */
   function lockedBox(prev) {
+    function close() {
+      overlay.remove();
+      var t = document.querySelector('[data-level="' + prev.id + '"]');
+      if (t) { t.classList.remove('hint-me'); void t.offsetWidth; t.classList.add('hint-me'); }
+    }
     var overlay = h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' }, [
       h('div', { class: 'panel locked-box' }, [
         h('div', { class: 'big' }, '🔒'),
-        h('p', { class: 'say' }, 'اِرْبَحْ نَجْمَةً ⭐ فِي ' + prev.title + ' أَوَّلًا'),
+        h('p', { class: 'say' }, 'هٰذَا الْمُسْتَوَى مُغْلَق'),
+        h('p', { class: 'need' }, [h('span', { class: 'chip', style: 'background:' + prev.color }, prev.icon + ' ' + prev.title), ' ⭐']),
         h('p', { class: 'parent', lang: 'fr', dir: 'ltr' },
-          'Pour le parent : ce niveau s’ouvre quand l’enfant gagne au moins une étoile au test du niveau précédent.'),
-        h('div', { class: 'row' }, [
-          h('button', { class: 'btn', onclick: function () { overlay.remove(); openLevel(prev.id); } }, prev.icon + ' ' + prev.title),
-          h('button', { class: 'btn secondary', onclick: function () { overlay.remove(); } }, 'حَسَنًا')
-        ])
+          'Pour le parent : ce niveau s’ouvre quand l’enfant gagne au moins une étoile au test (✏️) du niveau montré ci-dessus.'),
+        h('div', { class: 'row' }, [h('button', { class: 'btn', onclick: close }, 'حَسَنًا 👍')])
       ])
     ]);
     document.body.appendChild(overlay);

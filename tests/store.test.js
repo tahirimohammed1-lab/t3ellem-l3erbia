@@ -50,3 +50,28 @@ test('ignore des données corrompues', () => {
   s.setItem(KEY, '{pas du json');
   assert.deepEqual(createStore(s).profiles(), []);
 });
+
+test('retient les lettres apprises sans doublon', () => {
+  const s = memoryStorage();
+  const store = createStore(s);
+  store.createProfile('يوسف');
+  store.markLearned('ba');
+  store.markLearned('ba');
+  store.markLearned('ta');
+  const p = createStore(s).current();
+  assert.equal(store.learnedCount(p), 2);
+  assert.ok(store.isLearned(p, 'ta'));
+  assert.ok(!store.isLearned(p, 'jim'));
+});
+
+test('compte les éléments appris dans une liste donnée', () => {
+  const store = createStore(memoryStorage());
+  store.createProfile('مريم');
+  store.markLearned('color-red');
+  store.markLearned('obj-book');
+  store.markLearned('ba');
+  const p = store.current();
+  assert.equal(store.learnedIn(p, ['color-red', 'color-blue']), 1);
+  assert.equal(store.learnedIn(p, ['obj-book']), 1);
+  assert.equal(store.learnedIn(null, ['ba']), 0);
+});

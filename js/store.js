@@ -91,6 +91,31 @@
         return p.progress[levelId];
       },
 
+      /* Éléments déjà ouverts par l'enfant : lettres, couleurs, choses, phrases (ids distincts). */
+      markLearned: function (letterId) {
+        var p = find(state.currentId);
+        if (!p) return;
+        p.learned = p.learned || [];
+        if (p.learned.indexOf(letterId) === -1) {
+          p.learned.push(letterId);
+          save();
+        }
+      },
+
+      isLearned: function (profile, letterId) {
+        return !!(profile && profile.learned && profile.learned.indexOf(letterId) !== -1);
+      },
+
+      learnedCount: function (profile) {
+        return profile && profile.learned ? profile.learned.length : 0;
+      },
+
+      /* Combien d'éléments d'une liste d'ids l'enfant a déjà ouverts (couleurs, choses, phrases…). */
+      learnedIn: function (profile, ids) {
+        if (!profile || !profile.learned) return 0;
+        return ids.filter(function (id) { return profile.learned.indexOf(id) !== -1; }).length;
+      },
+
       starsFor: function (profile, levelId) {
         var entry = profile && profile.progress[levelId];
         return entry ? entry.stars : 0;

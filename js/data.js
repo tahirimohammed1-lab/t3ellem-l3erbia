@@ -142,10 +142,13 @@
      l'id d'une couleur, d'une chose ou d'une phrase (ex. 'color-red', 'obj-book', 'sent-cat'). */
   var AUDIO = {};
 
+  /* Autres phrases prononcées par l'appli, enregistrées elles aussi par tools/make-voice.py. */
+  var VOICE_EXTRA = ['مُمْتَاز', 'أَحْسَنْت', 'مَرْحَبًا، أَنَا أَتَعَلَّمُ الْعَرَبِيَّة'];
+
   var api = {
     AVATARS: AVATARS, LEVELS: LEVELS, LETTERS: LETTERS, GAMES: GAMES,
     COLORS: COLORS, OBJECT_GROUPS: OBJECT_GROUPS, OBJECTS: OBJECTS, SENTENCES: SENTENCES,
-    AUDIO: AUDIO, letterForms: letterForms, sentenceWords: sentenceWords
+    AUDIO: AUDIO, VOICE: {}, VOICE_EXTRA: VOICE_EXTRA, letterForms: letterForms, sentenceWords: sentenceWords
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.T3allamData = api;

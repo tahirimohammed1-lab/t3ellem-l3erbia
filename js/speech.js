@@ -52,10 +52,16 @@
     } catch (e) { /* pas de son, on continue */ }
   }
 
-  /* text : ce qu'il faut dire. key : clé facultative d'un enregistrement dans Data.AUDIO. */
+  /* text : ce qu'il faut dire. key : clé facultative d'un enregistrement dans Data.AUDIO.
+     Ordre : enregistrement de Data.AUDIO, puis voix enregistrée de Data.VOICE (js/voice.js),
+     puis voix arabe du navigateur. */
+  function fileFor(text, key) {
+    return (key && Data.AUDIO[key]) || (Data.VOICE && Data.VOICE[text]) || null;
+  }
+
   function say(text, key) {
     if (current) { current.pause(); current = null; }
-    var file = key && Data.AUDIO[key];
+    var file = fileFor(text, key);
     if (file) {
       if (synth) synth.cancel();
       current = new Audio(file);
@@ -70,7 +76,7 @@
     say: say,
     /* true / false une fois les voix connues, null tant qu'on ne sait pas encore. */
     hasArabicVoice: function () {
-      if (Object.keys(Data.AUDIO).length) return true;
+      if (Object.keys(Data.AUDIO).length || (Data.VOICE && Object.keys(Data.VOICE).length)) return true;
       if (!synth) return false;
       return voicesLoaded ? !!voice : null;
     },
@@ -79,6 +85,6 @@
     voices: function () {
       return synth ? synth.getVoices().map(function (v) { return v.name + ' (' + v.lang + ')'; }) : [];
     },
-    test: function () { speak('مَرْحَبًا، أَنَا أَتَعَلَّمُ الْعَرَبِيَّة'); }
+    test: function () { say('مَرْحَبًا، أَنَا أَتَعَلَّمُ الْعَرَبِيَّة'); }
   };
 })();

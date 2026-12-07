@@ -219,6 +219,29 @@
     ]);
   }
 
+  function openLevel(id) {
+    if (id === 'letters') lettersHome();
+    else if (window.T3allamTopics && window.T3allamTopics.has(id)) window.T3allamTopics.home(id);
+  }
+
+  /* Niveau verrouillé : on explique qu'il faut une étoile au test du niveau précédent. */
+  function lockedBox(prev) {
+    var overlay = h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' }, [
+      h('div', { class: 'panel locked-box' }, [
+        h('div', { class: 'big' }, '🔒'),
+        h('p', { class: 'say' }, 'اِرْبَحْ نَجْمَةً ⭐ فِي ' + prev.title + ' أَوَّلًا'),
+        h('p', { class: 'parent', lang: 'fr', dir: 'ltr' },
+          'Pour le parent : ce niveau s’ouvre quand l’enfant gagne au moins une étoile au test du niveau précédent.'),
+        h('div', { class: 'row' }, [
+          h('button', { class: 'btn', onclick: function () { overlay.remove(); openLevel(prev.id); } }, prev.icon + ' ' + prev.title),
+          h('button', { class: 'btn secondary', onclick: function () { overlay.remove(); } }, 'حَسَنًا')
+        ])
+      ])
+    ]);
+    document.body.appendChild(overlay);
+    Speech.say(prev.title);
+  }
+
   function levelsScreen() {
     var p = store.current();
     if (!p) return profilesScreen();
@@ -227,9 +250,9 @@
       var open = isUnlocked(p, i) && lvl.ready;
       var badge = !lvl.ready ? 'قَرِيبًا' : (!isUnlocked(p, i) ? '🔒' : null);
       return tile(lvl, open, badge, function () {
-        if (!open) Speech.say(lvl.title);
-        else if (lvl.id === 'letters') lettersHome();
-        else if (window.T3allamTopics && window.T3allamTopics.has(lvl.id)) window.T3allamTopics.home(lvl.id);
+        if (open) openLevel(lvl.id);
+        else if (lvl.ready) lockedBox(Data.LEVELS[i - 1]);
+        else Speech.say(lvl.title);
       }, p);
     });
 

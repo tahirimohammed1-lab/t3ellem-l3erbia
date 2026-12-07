@@ -6,13 +6,15 @@
   var Data = T.Data;
   var h = T.h;
 
-  /* Les lettres déjà vues par l'enfant, complétées par les premières de l'alphabet. */
-  function pool(min) {
+  /* Les éléments déjà vus par l'enfant, complétés par les premiers de la liste.
+     list : par défaut les lettres ; sert aussi aux couleurs, choses et phrases. */
+  function pool(min, list) {
+    list = list || Data.LETTERS;
     var p = T.store.current();
-    var learned = Data.LETTERS.filter(function (l) { return T.store.isLearned(p, l.id); });
+    var learned = list.filter(function (l) { return T.store.isLearned(p, l.id); });
     var i = 0;
-    while (learned.length < min && i < Data.LETTERS.length) {
-      if (learned.indexOf(Data.LETTERS[i]) === -1) learned.push(Data.LETTERS[i]);
+    while (learned.length < min && i < list.length) {
+      if (learned.indexOf(list[i]) === -1) learned.push(list[i]);
       i++;
     }
     return learned;
@@ -37,7 +39,9 @@
     btn.classList.add('wrong');
   }
 
-  /* Choix entre plusieurs lettres, utilisé par « اسمع واختر » et « الحرف الأول ». */
+  /* Choix entre plusieurs réponses, utilisé par « اسمع واختر », « الحرف الأول »
+     et les tests des couleurs et des choses. Par défaut les réponses sont des lettres ;
+     cfg.render, cfg.btnStyle, cfg.reveal, cfg.sayRight et cfg.sayOption permettent d'en changer. */
   function choiceGame(cfg) {
     var targets = T.shuffle(cfg.pool).slice(0, cfg.rounds);
     var round = 0;
@@ -52,23 +56,25 @@
       var reveal = h('div', { class: 'reveal' });
       var buttons = options(target, cfg.distractors, cfg.choices).map(function (opt) {
         return h('button', {
-          class: 'choice', 'aria-label': opt.name,
+          class: 'choice' + (cfg.choiceClass ? ' ' + cfg.choiceClass : ''), 'aria-label': opt.name || opt.word,
+          style: cfg.btnStyle ? cfg.btnStyle(opt) : null,
           onclick: function (e) {
             if (locked) return;
             if (opt === target) {
               locked = true;
               e.currentTarget.classList.add('right');
-              reveal.replaceChildren(h('span', { class: 'emoji' }, target.emoji), ' ', target.letter + ' … ' + target.word + ' 👏');
-              T.sayWord(target);
+              if (cfg.reveal) reveal.replaceChildren.apply(reveal, cfg.reveal(target));
+              else reveal.replaceChildren(h('span', { class: 'emoji' }, target.emoji), ' ', target.letter + ' … ' + target.word + ' 👏');
+              (cfg.sayRight || T.sayWord)(target);
               round++;
               setTimeout(next, 1700);
             } else {
               mistakes++;
               shake(e.currentTarget);
-              T.sayName(opt);
+              (cfg.sayOption || T.sayName)(opt);
             }
           }
-        }, opt.letter);
+        }, cfg.render ? cfg.render(opt) : opt.letter);
       });
 
       T.show(h('div', { class: 'game' }, [
@@ -226,6 +232,7 @@
   }
 
   window.T3allamGames = {
+    helpers: { pool: pool, dots: dots, shake: shake, starsFromMistakes: starsFromMistakes, choiceGame: choiceGame },
     start: function (id) {
       if (id === 'letters') return listenGame('letters', T.lettersHome);
       if (id === 'game-listen') return listenGame('game-listen', T.levelsScreen);

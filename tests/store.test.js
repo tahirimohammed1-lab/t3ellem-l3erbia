@@ -63,3 +63,15 @@ test('retient les lettres apprises sans doublon', () => {
   assert.ok(store.isLearned(p, 'ta'));
   assert.ok(!store.isLearned(p, 'jim'));
 });
+
+test('compte les éléments appris dans une liste donnée', () => {
+  const store = createStore(memoryStorage());
+  store.createProfile('مريم');
+  store.markLearned('color-red');
+  store.markLearned('obj-book');
+  store.markLearned('ba');
+  const p = store.current();
+  assert.equal(store.learnedIn(p, ['color-red', 'color-blue']), 1);
+  assert.equal(store.learnedIn(p, ['obj-book']), 1);
+  assert.equal(store.learnedIn(null, ['ba']), 0);
+});

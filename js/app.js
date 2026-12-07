@@ -1,4 +1,5 @@
-/* Interface de l'appli : profils, niveaux et apprentissage des lettres. Les mini-jeux sont dans games.js. */
+/* Interface de l'appli : profils, niveaux et apprentissage des lettres.
+   Les mini-jeux sont dans games.js ; couleurs, choses et phrases dans topics.js. */
 (function () {
   'use strict';
 
@@ -226,8 +227,9 @@
       var open = isUnlocked(p, i) && lvl.ready;
       var badge = !lvl.ready ? 'قَرِيبًا' : (!isUnlocked(p, i) ? '🔒' : null);
       return tile(lvl, open, badge, function () {
-        if (open && lvl.id === 'letters') lettersHome();
-        else Speech.say(lvl.title);
+        if (!open) Speech.say(lvl.title);
+        else if (lvl.id === 'letters') lettersHome();
+        else if (window.T3allamTopics && window.T3allamTopics.has(lvl.id)) window.T3allamTopics.home(lvl.id);
       }, p);
     });
 
@@ -246,6 +248,9 @@
   }
 
   /* ---------- Niveau des lettres ---------- */
+  var LETTER_IDS = Data.LETTERS.map(function (l) { return l.id; });
+  function lettersLearned(p) { return store.learnedIn(p, LETTER_IDS); }
+
   function lettersHome() {
     var p = store.current();
     show([
@@ -254,7 +259,7 @@
         h('button', { class: 'card level', style: 'background:#ff8a5c', onclick: lettersList }, [
           h('span', { class: 'icon' }, '📚'),
           h('span', { class: 'title' }, 'تَعَلَّمِ الْحُرُوف'),
-          h('span', { class: 'subtitle' }, store.learnedCount(p) + ' / ' + Data.LETTERS.length)
+          h('span', { class: 'subtitle' }, lettersLearned(p) + ' / ' + Data.LETTERS.length)
         ]),
         h('button', {
           class: 'card level', style: 'background:#7c6cf2',
@@ -281,7 +286,7 @@
     });
     show([
       h('h2', null, 'اِخْتَرْ حَرْفًا'),
-      h('p', { class: 'hint' }, store.learnedCount(p) + ' / ' + Data.LETTERS.length + ' ⭐'),
+      h('p', { class: 'hint' }, lettersLearned(p) + ' / ' + Data.LETTERS.length + ' ⭐'),
       h('div', { class: 'letters' }, tiles),
       backButton(lettersHome)
     ]);

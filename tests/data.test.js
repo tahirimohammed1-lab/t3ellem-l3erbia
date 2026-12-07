@@ -67,3 +67,21 @@ test('chaque phrase a de 2 à 4 mots, sans mot répété (pour le jeu de remise 
     assert.ok(w.every(Boolean), s.id);
   }
 });
+
+test('chaque texte prononcé a son enregistrement, et le fichier existe', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const VOICE = require('../js/voice.js');
+  const d = require('../js/data.js');
+  const texts = [];
+  d.LETTERS.forEach(l => texts.push(l.name, l.word));
+  d.COLORS.forEach(c => texts.push(c.name, c.example));
+  d.OBJECTS.forEach(o => texts.push(o.word));
+  d.SENTENCES.forEach(s => texts.push(s.text, ...d.sentenceWords(s)));
+  d.LEVELS.forEach(l => texts.push(l.title));
+  texts.push(...d.VOICE_EXTRA);
+  for (const t of texts) {
+    assert.ok(VOICE[t], 'pas d\'enregistrement pour ' + t + ' (lancer tools/make-voice.py)');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', VOICE[t])), VOICE[t]);
+  }
+});

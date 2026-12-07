@@ -22,11 +22,20 @@ Puis ouvrir http://localhost:8000. On peut aussi publier le dépôt tel quel ave
 
 ## Prononciation
 
-Par défaut, l'appli utilise la meilleure voix arabe du navigateur (Chrome, Edge et Safari en proposent une ; sur un téléphone, il faut parfois l'installer dans les réglages de synthèse vocale). Si aucune voix arabe n'existe, un message l'indique sur l'écran des niveaux.
+Chaque texte que l'appli prononce (lettres, mots, couleurs, choses, phrases et chaque mot des phrases) a un enregistrement dans `audio/`, fait avec la voix arabe libre Piper « kareem ». Le son marche donc partout, même sur un appareil sans voix arabe. `js/voice.js` relie chaque texte à son fichier.
 
-Pour une prononciation identique partout, on peut ajouter de vrais enregistrements : mettre les fichiers dans `audio/` et les déclarer dans `AUDIO` de `js/data.js`, par exemple `ba: 'audio/ba.mp3'` pour le nom de la lettre et `'word-ba': 'audio/word-ba.mp3'` pour son mot. Un fichier déclaré est joué à la place de la voix du navigateur.
+Après avoir ajouté ou changé un texte dans `js/data.js`, refaire les enregistrements :
 
-Les autres niveaux affichent « قريبًا » et seront ajoutés ensuite.
+```sh
+pip install piper-tts
+curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ar_JO-kareem-medium.tar.bz2
+tar xjf vits-piper-ar_JO-kareem-medium.tar.bz2
+python3 tools/make-voice.py vits-piper-ar_JO-kareem-medium/ar_JO-kareem-medium.onnx
+```
+
+Un test (`npm test`) signale un texte sans enregistrement.
+
+On peut aussi remplacer un son par un vrai enregistrement (par exemple la voix d'un parent) : mettre le fichier dans `audio/` et le déclarer dans `AUDIO` de `js/data.js`, par exemple `ba: 'audio/ba.mp3'` pour le nom d'une lettre et `'word-ba': 'audio/word-ba.mp3'` pour son mot ; pour une couleur, une chose ou une phrase, son id (`'color-red'`, `'obj-book'`, `'sent-cat'`) et `'example-color-red'` pour la phrase d'exemple d'une couleur. Ces fichiers passent avant la voix enregistrée. S'il n'y a ni l'un ni l'autre, l'appli utilise la voix arabe du navigateur.
 
 ## Organisation
 
@@ -37,6 +46,7 @@ Les autres niveaux affichent « قريبًا » et seront ajoutés ensuite.
 | `js/data.js` | Avatars, niveaux, les 28 lettres, jeux, enregistrements audio |
 | `js/store.js` | Profils et progression (localStorage) |
 | `js/speech.js` | Prononciation (enregistrements ou voix du navigateur) |
+| `js/voice.js`, `audio/` | Voix enregistrée, fabriquée par `tools/make-voice.py` |
 | `js/app.js` | Profils, niveaux, liste et fiches des lettres |
 | `js/games.js` | Mini-jeux |
 | `tests/` | Tests de `store.js` et `data.js` (`npm test`, Node 18+) |

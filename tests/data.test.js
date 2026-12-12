@@ -73,15 +73,30 @@ test('chaque texte prononcé a son enregistrement, et le fichier existe', () => 
   const path = require('node:path');
   const VOICE = require('../js/voice.js');
   const d = require('../js/data.js');
-  const texts = [];
-  d.LETTERS.forEach(l => texts.push(l.name, l.word));
-  d.COLORS.forEach(c => texts.push(c.name, c.example));
-  d.OBJECTS.forEach(o => texts.push(o.word));
-  d.SENTENCES.forEach(s => texts.push(s.text, ...d.sentenceWords(s)));
-  d.LEVELS.forEach(l => texts.push(l.title));
-  texts.push(...d.VOICE_EXTRA);
+  const texts = d.spokenTexts();
   for (const t of texts) {
     assert.ok(VOICE[t], 'pas d\'enregistrement pour ' + t + ' (lancer tools/make-voice.py)');
     assert.ok(fs.existsSync(path.join(__dirname, '..', VOICE[t])), VOICE[t]);
   }
+});
+
+test('les histoires sont complètes et leurs questions ont des réponses distinctes', () => {
+  const { STORIES, CHALLENGE } = require('../js/data.js');
+  assert.ok(STORIES.length >= 3);
+  const ids = [...LETTERS, ...COLORS, ...OBJECTS, ...SENTENCES, ...GAMES, ...LEVELS, ...STORIES].map(x => x.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const st of STORIES) {
+    for (const k of ['title', 'emoji', 'color', 'fr']) assert.ok(st[k], st.id + ' sans ' + k);
+    assert.ok(st.pages.length >= 3, st.id);
+    for (const p of st.pages) for (const k of ['emoji', 'text', 'fr']) assert.ok(p[k], st.id + ' : page sans ' + k);
+    assert.ok(st.questions.length >= 1, st.id);
+    for (const q of st.questions) {
+      assert.ok(q.text && q.fr, st.id);
+      assert.ok(q.options.length >= 2, st.id);
+      assert.equal(new Set(q.options.map(o => o.word)).size, q.options.length, q.text);
+      for (const o of q.options) assert.ok(o.word && (o.emoji || o.hex), q.text);
+    }
+  }
+  assert.ok(CHALLENGE.seconds > 0);
+  assert.deepEqual([...CHALLENGE.stars].sort((a, b) => a - b), CHALLENGE.stars);
 });

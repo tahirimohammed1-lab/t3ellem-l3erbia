@@ -87,8 +87,26 @@
         var s = Math.max(0, Math.min(3, stars | 0));
         var prev = p.progress[levelId] || { stars: 0, plays: 0 };
         p.progress[levelId] = { stars: Math.max(prev.stars, s), plays: prev.plays + 1 };
+        if (prev.best != null) p.progress[levelId].best = prev.best;
         save();
         return p.progress[levelId];
+      },
+
+      /* Meilleur score d'un jeu à points (le défi chronométré). Renvoie { best, record }. */
+      recordScore: function (levelId, score) {
+        var p = find(state.currentId);
+        if (!p) return null;
+        var n = Math.max(0, score | 0);
+        var entry = p.progress[levelId] || (p.progress[levelId] = { stars: 0, plays: 0 });
+        var record = n > (entry.best || 0);
+        if (record || entry.best == null) entry.best = Math.max(entry.best || 0, n);
+        save();
+        return { best: entry.best, record: record };
+      },
+
+      bestFor: function (profile, levelId) {
+        var entry = profile && profile.progress[levelId];
+        return entry && entry.best ? entry.best : 0;
       },
 
       /* Éléments déjà ouverts par l'enfant : lettres, couleurs, choses, phrases (ids distincts). */

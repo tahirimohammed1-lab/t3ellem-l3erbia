@@ -26,17 +26,8 @@ NOISE_W = 0.6
 
 model = sys.argv[1]
 
-texts = json.loads(subprocess.check_output(['node', '-e', r'''
-const d = require('./js/data.js');
-const t = [];
-d.LETTERS.forEach(l => t.push(l.name, l.word));
-d.COLORS.forEach(c => t.push(c.name, c.example));
-d.OBJECTS.forEach(o => t.push(o.word));
-d.SENTENCES.forEach(s => t.push(s.text, ...d.sentenceWords(s)));
-d.LEVELS.forEach(l => t.push(l.title));
-t.push(...d.VOICE_EXTRA);
-console.log(JSON.stringify([...new Set(t)]));
-'''], cwd=ROOT))
+texts = json.loads(subprocess.check_output(
+    ['node', '-e', "console.log(JSON.stringify(require('./js/data.js').spokenTexts()))"], cwd=ROOT))
 
 from piper_tts import PiperVoice
 from piper_tts.config import SynthesisConfig

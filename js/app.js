@@ -102,13 +102,15 @@
   }
 
   /* Écran de fin commun aux jeux. */
-  function resultScreen(recordId, stars, replay, back) {
+  /* extra : éléments affichés sous les étoiles (le score du défi, par exemple). */
+  function resultScreen(recordId, stars, replay, back, extra) {
     store.recordLevel(recordId, stars);
     Speech.say(stars === 3 ? 'مُمْتَاز' : 'أَحْسَنْت');
     show(h('div', { class: 'game result' }, [
       h('div', { class: 'big' }, stars === 3 ? '🏆' : '🎉'),
       h('h2', null, stars === 3 ? 'مُمْتَاز!' : 'أَحْسَنْتَ!'),
       h('div', { class: 'stars', 'aria-label': stars + ' / 3' }, starsText(stars)),
+      extra || null,
       h('div', { class: 'row' }, [
         h('button', { class: 'btn', onclick: replay }, 'مَرَّةً أُخْرَى'),
         h('button', { class: 'btn secondary', onclick: back || levelsScreen }, 'رُجُوع')
@@ -266,7 +268,8 @@
       h('h3', { class: 'section' }, 'الْمُسْتَوَيَات'),
       h('div', { class: 'grid' }, levels),
       h('h3', { class: 'section' }, 'الْأَلْعَاب 🎮'),
-      h('div', { class: 'grid' }, games)
+      h('div', { class: 'grid' }, games),
+      window.T3allamStories ? window.T3allamStories.section(p) : null
     ]);
   }
 
@@ -349,7 +352,7 @@
   window.T3allam = {
     Data: Data, store: store, h: h, show: show, shuffle: shuffle, starsText: starsText,
     say: Speech.say, sayName: sayName, sayWord: sayWord, speakButton: speakButton,
-    backButton: backButton, resultScreen: resultScreen,
+    backButton: backButton, resultScreen: resultScreen, tile: tile,
     levelsScreen: levelsScreen, lettersHome: lettersHome
   };
 

@@ -19,6 +19,8 @@ Puis ouvrir http://localhost:8000. On peut aussi publier le dépôt tel quel ave
 - Écran des niveaux : الحروف، الألوان، أسماء الأشياء، جمل بسيطة. Un niveau s'ouvre quand le précédent a au moins une étoile.
 - Niveau « الحروف » : la liste des 28 lettres, où l'enfant choisit celle qu'il veut apprendre. Chaque fiche montre la lettre, ses 4 formes (seule, au début, au milieu, à la fin) et un mot d'exemple avec son image. Un test « اختبر نفسك » donne les étoiles qui ouvrent le niveau suivant.
 - Mini-jeux : « اسمع واختر » (écouter et trouver la lettre), « الحرف الأول » (trouver la première lettre d'une image), « لعبة الذاكرة » (associer lettre et image) et « فرقع البالونات » (toucher le ballon de la lettre demandée). Les jeux utilisent d'abord les lettres que l'enfant a déjà ouvertes. 0 erreur = 3 étoiles, 1 à 2 erreurs = 2 étoiles, sinon 1.
+- Défi « تحدي الوقت » : 60 secondes pour répondre au plus de questions possible, mélangées entre lettres, couleurs, choses et phrases (on entend la question et on touche la bonne image). Une erreur ne coûte pas de point mais montre la bonne réponse. 5, 9 et 13 bonnes réponses donnent 1, 2 et 3 étoiles ; le meilleur score de chaque enfant est gardé. Durée et seuils : `CHALLENGE` dans `js/data.js`.
+- Petites histoires « قصص قصيرة » : quatre courtes histoires illustrées, entièrement vocalisées, lues page par page avec le son (toucher l'image ou la phrase pour la réentendre). Une traduction française repliée aide le parent. À la fin, deux questions avec des images donnent les étoiles. Pour en ajouter une : `STORIES` dans `js/data.js` (la bonne réponse est la première option), puis refaire les sons.
 
 ## Prononciation
 
@@ -51,5 +53,6 @@ On peut aussi remplacer un son par un vrai enregistrement (par exemple la voix d
 | `js/voice.js`, `audio/` | Voix enregistrée, fabriquée par `tools/make-voice.py` |
 | `tools/arabic_phonemes.py` | Lecture du tashkil en phonèmes pour la voix |
 | `js/app.js` | Profils, niveaux, liste et fiches des lettres |
-| `js/games.js` | Mini-jeux |
+| `js/games.js` | Mini-jeux et défi chronométré |
+| `js/stories.js` | Petites histoires et leurs questions |
 | `tests/` | Tests de `store.js` et `data.js` (`npm test`, Node 18+) |

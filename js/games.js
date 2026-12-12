@@ -231,6 +231,114 @@
     timer = setInterval(spawn, 1100);
   }
 
+  /* 5. Défi : répondre au plus de questions possible avant la fin du temps.
+     Les questions mélangent lettres, couleurs, choses et phrases. */
+  function challengeKinds() {
+    function sayColor(c) { T.say(c.name, c.id); }
+    function sayObject(o) { T.say(o.word, o.id); }
+    function saySentence(s) { T.say(s.text, s.id); }
+    return [
+      { list: pool(6), from: Data.LETTERS, say: T.sayName,
+        label: function (t) { return 'أَيْنَ حَرْفُ ' + t.def + '؟'; },
+        render: function (o) { return o.letter; } },
+      { list: pool(6, Data.COLORS), from: Data.COLORS, say: sayColor, cls: 'swatch-choice',
+        style: function (o) { return 'background:' + o.hex; },
+        label: function (t) { return 'أَيْنَ اللَّوْنُ ' + t.def + '؟'; },
+        render: function () { return ''; } },
+      { list: pool(8, Data.OBJECTS), from: Data.OBJECTS, say: sayObject,
+        label: function (t) { return 'أَيْنَ ' + t.def + '؟'; },
+        render: function (o) { return o.emoji; } },
+      { list: pool(5, Data.SENTENCES), from: Data.SENTENCES, say: saySentence, cls: 'wide-choice',
+        label: function (t) { return t.text; },
+        render: function (o) { return o.emoji; } }
+    ];
+  }
+
+  function challengeGame() {
+    var kinds = challengeKinds();
+    var total = Data.CHALLENGE.seconds;
+    var endAt = Date.now() + total * 1000;
+    var score = 0;
+    var last = null;
+    var finished = false;
+    var bar = h('div', { class: 'time-fill' });
+    var clock = h('span', { class: 'clock' }, String(total));
+    var points = h('span', { class: 'points' }, '⭐ 0');
+    var area = h('div');
+    var timer = null;
+
+    function stop() { finished = true; clearInterval(timer); }
+
+    function finish() {
+      if (finished) return;
+      stop();
+      var s = Data.CHALLENGE.stars;
+      var stars = score >= s[2] ? 3 : (score >= s[1] ? 2 : (score >= s[0] ? 1 : 0));
+      var rec = T.store.recordScore('game-challenge', score);
+      T.say('اِنْتَهَى الْوَقْتُ');
+      setTimeout(function () {
+        T.resultScreen('game-challenge', stars, challengeGame, T.levelsScreen, h('div', { class: 'score-box' }, [
+          h('p', { class: 'score' }, 'النَّتِيجَة: ' + score),
+          h('p', { class: 'hint' }, rec.record && score > 0 ? '🎊 رَقْمٌ قِيَاسِيٌّ جَدِيد!' : 'أَفْضَلُ نَتِيجَة: ' + rec.best)
+        ]));
+      }, 1200);
+    }
+
+    function tick() {
+      if (!bar.isConnected) { stop(); return; }
+      var left = Math.max(0, endAt - Date.now());
+      bar.style.width = (100 * left / (total * 1000)) + '%';
+      bar.classList.toggle('low', left < 10000);
+      clock.textContent = String(Math.ceil(left / 1000));
+      if (left <= 0) finish();
+    }
+
+    function question() {
+      if (finished) return;
+      var kind = kinds[Math.floor(Math.random() * kinds.length)];
+      var target;
+      do { target = kind.list[Math.floor(Math.random() * kind.list.length)]; } while (target === last && kind.list.length > 1);
+      last = target;
+      var locked = false;
+      var choices = options(target, kind.from, 4);
+      var buttons = choices.map(function (opt) {
+        return h('button', {
+          class: 'choice' + (kind.cls ? ' ' + kind.cls : ''), 'aria-label': opt.name || opt.word || opt.text,
+          style: kind.style ? kind.style(opt) : null,
+          onclick: function (e) {
+            if (locked || finished) return;
+            locked = true;
+            if (opt === target) {
+              score++;
+              points.textContent = '⭐ ' + score;
+              e.currentTarget.classList.add('right');
+              setTimeout(question, 450);
+            } else {
+              /* Une erreur ne coûte rien, mais on montre la bonne réponse avant de continuer. */
+              shake(e.currentTarget);
+              buttons[choices.indexOf(target)].classList.add('right');
+              setTimeout(question, 1100);
+            }
+          }
+        }, kind.render(opt));
+      });
+      area.replaceChildren(
+        h('div', { class: 'question' }, [h('span', null, kind.label(target)), T.speakButton(function () { kind.say(target); })]),
+        h('div', { class: 'choices' }, buttons)
+      );
+      kind.say(target);
+    }
+
+    T.show(h('div', { class: 'game challenge' }, [
+      h('div', { class: 'challenge-top' }, [h('span', null, '⏱️ '), clock, points]),
+      h('div', { class: 'time-bar' }, bar),
+      area,
+      T.backButton(function () { stop(); T.levelsScreen(); }, 'خُرُوج')
+    ]));
+    question();
+    timer = setInterval(tick, 200);
+  }
+
   window.T3allamGames = {
     helpers: { pool: pool, dots: dots, shake: shake, starsFromMistakes: starsFromMistakes, choiceGame: choiceGame },
     start: function (id) {
@@ -239,6 +347,7 @@
       if (id === 'game-first') return firstLetterGame();
       if (id === 'game-memory') return memoryGame();
       if (id === 'game-balloon') return balloonGame();
+      if (id === 'game-challenge') return challengeGame();
     }
   };
 })();

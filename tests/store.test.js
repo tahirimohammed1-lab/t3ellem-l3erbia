@@ -75,3 +75,16 @@ test('compte les éléments appris dans une liste donnée', () => {
   assert.equal(store.learnedIn(p, ['obj-book']), 1);
   assert.equal(store.learnedIn(null, ['ba']), 0);
 });
+
+test('garde le meilleur score du défi, sans toucher aux étoiles', () => {
+  const s = memoryStorage();
+  const store = createStore(s);
+  store.createProfile('عمر');
+  assert.deepEqual(store.recordScore('game-challenge', 7), { best: 7, record: true });
+  store.recordLevel('game-challenge', 1);
+  assert.deepEqual(store.recordScore('game-challenge', 4), { best: 7, record: false });
+  const p = createStore(s).current();
+  assert.equal(store.bestFor(p, 'game-challenge'), 7);
+  assert.equal(store.starsFor(p, 'game-challenge'), 1);
+  assert.equal(store.bestFor(p, 'letters'), 0);
+});

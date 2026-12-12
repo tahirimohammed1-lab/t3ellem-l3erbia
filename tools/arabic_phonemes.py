@@ -84,6 +84,13 @@ def word_segments(word, after_vowel):
             segs.append(('V', 'aː', True))
             i += 1
             continue
+        if letter in ALIFS and i == 0 and marks & set(SHORT):
+            # Alif de liaison vocalisé en début de mot (اِنْتَهَى) : prononcé seulement après une pause.
+            if not after_vowel:
+                segs.append(('C', 'ʔ'))
+                segs.append(('V', SHORT[[d for d in marks if d in SHORT][0]], False))
+            i += 1
+            continue
         if letter in ALIFS:
             # Alif de prolongation (déjà compté) ou alif muet après le tanwin fath.
             i += 1
@@ -210,6 +217,9 @@ def phonemize(text):
             after_vowel = False
             continue
         segs = word_segments(token, after_vowel)
+        if after_vowel and re.match('[اٱ]ل', re.sub('[^\u0621-\u064a]', '', token)) and out[-1].endswith('ː'):
+            # Voyelle longue suivie de l'article : elle s'abrège (إِلَى الْمَدْرَسَةِ -> ʔila lmadrasati).
+            out[-1] = out[-1][:-1]
         if out and out[-1] not in PUNCT.values():
             out.append(' ')
         elif out:

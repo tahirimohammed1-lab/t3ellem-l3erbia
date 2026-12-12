@@ -38,6 +38,14 @@ class ArabicPhonemes(unittest.TestCase):
         self.check('أَنَا أَشْرَبُ الْحَلِيبَ', 'ʔˈanaː ʔˈaʃrabu lħalˈiːba')
         self.check('مَرْحَبًا، أَنَا', 'mˈarħaban, ʔˈanaː')
 
+    def test_voyelle_longue_abregee_devant_l_article(self):
+        self.check('إِلَى الْمَدْرَسَةِ', 'ʔˈila lmadrˈasati')
+        self.check('فِي الْحَدِيقَةِ', 'fˈi lħadˈiːqati')
+        self.check('عَلَى الشَّجَرَةِ', 'ʕˈala ʃʃadʒˈarati')
+
+    def test_alif_de_liaison_en_debut_de_phrase(self):
+        self.check('اِنْتَهَى الْوَقْتُ', 'ʔˈintaha lwˈaqtu')
+
 
 if __name__ == '__main__':
     unittest.main()
